@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jelajah Nusantara – Direktori Wisata Indonesia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--hijau:#1f4d36;--hijau2:#2f6f50;--krem:#f6f1e6;--putih:#fff;--teks:#25322b;--abu:#6b7a71;--r:16px}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Poppins',sans-serif;color:var(--teks);background:var(--krem);line-height:1.6}
+img{max-width:100%;display:block}
+a{text-decoration:none;color:inherit}
+:focus-visible{outline:3px solid #e8d9a8;outline-offset:2px}
+.container{width:min(1140px,92%);margin:auto}
+section{padding:80px 0}
+h1,h2,h3{font-family:'Playfair Display',serif;line-height:1.2}
+.judul{text-align:center;margin-bottom:40px}
+.judul h2{font-size:2.1rem;color:var(--hijau)}
+.judul p{color:var(--abu);margin-top:8px}
+.btn{display:inline-block;background:var(--hijau);color:#fff;border:0;padding:12px 26px;border-radius:50px;font:500 .95rem 'Poppins';cursor:pointer;transition:.25s}
+.btn:hover{background:var(--hijau2);transform:translateY(-2px);box-shadow:0 8px 20px rgba(31,77,54,.3)}
+.btn:active{transform:scale(.96)}
+.btn.terang{background:var(--krem);color:var(--hijau)}
+.btn.terang:hover{background:#fff}
+
+/* Navbar */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:.3s;padding:16px 0}
+nav.scrolled{background:rgba(31,77,54,.97);padding:10px 0;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+.nav-in{display:flex;justify-content:space-between;align-items:center}
+.logo{font:700 1.4rem 'Playfair Display',serif;color:#fff}
+.logo span{color:#e8d9a8}
+.menu{display:flex;gap:30px;list-style:none}
+.menu a{color:#fff;font-weight:500;font-size:.95rem;position:relative;padding:4px 0}
+.menu a::after{content:'';position:absolute;left:0;bottom:0;width:0;height:2px;background:#e8d9a8;transition:.3s}
+.menu a:hover::after{width:100%}
+.burger{display:none;background:none;border:0;color:#fff;font-size:1.8rem;cursor:pointer}
+
+/* Hero */
+.hero{min-height:100vh;display:flex;align-items:center;text-align:center;color:#fff;padding:120px 0 80px;
+background:linear-gradient(rgba(15,45,30,.65),rgba(15,45,30,.75)),url('https://loremflickr.com/1600/900/indonesia,landscape?lock=7') center/cover,var(--hijau)}
+.hero h1{font-size:clamp(2.4rem,6vw,4.2rem);animation:naik 1s both}
+.hero p{max-width:620px;margin:18px auto 30px;font-size:1.05rem;opacity:.92;animation:naik 1s .2s both}
+.cari-hero{display:flex;max-width:560px;margin:0 auto 26px;background:#fff;border-radius:50px;padding:6px;animation:naik 1s .4s both}
+.cari-hero input{flex:1;border:0;outline:0;padding:0 20px;font:400 1rem 'Poppins';border-radius:50px;min-width:0}
+.hero .btn{animation:naik 1s .6s both}
+@keyframes naik{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+
+/* Katalog */
+.toolbar{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;margin-bottom:30px}
+.kotak-cari{flex:1 1 280px;padding:13px 22px;border:2px solid #ddd5c0;border-radius:50px;font:400 .95rem 'Poppins';outline:0;background:#fff}
+.kotak-cari:focus{border-color:var(--hijau)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--hijau);background:transparent;color:var(--hijau);padding:8px 18px;border-radius:50px;font:500 .85rem 'Poppins';cursor:pointer;transition:.25s}
+.chip:hover,.chip.aktif{background:var(--hijau);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:26px}
+.kartu{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.07);transition:.3s;display:flex;flex-direction:column;animation:muncul .5s both}
+.kartu:hover{transform:translateY(-8px);box-shadow:0 14px 30px rgba(31,77,54,.18)}
+.kartu .foto{height:190px;overflow:hidden;position:relative;background:var(--hijau2)}
+.kartu img{width:100%;height:100%;object-fit:cover;transition:.5s}
+.kartu:hover img{transform:scale(1.08)}
+.badge{position:absolute;top:12px;left:12px;background:var(--hijau);color:#fff;font-size:.75rem;padding:4px 14px;border-radius:50px}
+.isi{padding:18px;display:flex;flex-direction:column;flex:1}
+.isi h3{font-size:1.2rem;color:var(--hijau)}
+.lok{color:var(--abu);font-size:.85rem;margin:4px 0 8px}
+.isi p{font-size:.9rem;flex:1;margin-bottom:14px}
+.isi .btn{padding:10px 20px;font-size:.88rem;align-self:flex-start}
+@keyframes muncul{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+.kosong{display:none;text-align:center;padding:50px 20px;color:var(--abu);font-size:1.05rem}
+.kosong b{display:block;font-size:2.5rem}
+
+
+/* Rating, peta, dan estimasi perjalanan */
+.rating-kartu{font-size:.88rem;color:#9b7100;margin:0 0 12px;font-weight:600}
+.rating-kartu small{color:var(--abu);font-weight:400}
+#petaWisata{height:470px;border-radius:16px;z-index:1;box-shadow:0 8px 24px rgba(0,0,0,.1)}
+.peta-bantuan{text-align:center;color:var(--abu);font-size:.85rem;margin-top:12px}
+.ulasan-area{border-top:1px solid #e7e7e7;margin-top:24px;padding-top:20px}
+.ulasan-area h3{color:var(--hijau);font-size:1.35rem;margin-bottom:12px}
+.rating-ringkas{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.rating-angka{font-size:1.7rem;font-weight:700;color:var(--hijau)}
+.bintang{color:#d99b00;letter-spacing:2px}
+.form-ulasan{display:grid;gap:9px;background:#f6f8f5;padding:15px;border-radius:12px;margin-bottom:15px}
+.form-ulasan label{font-size:.86rem;font-weight:600}
+.form-ulasan input,.form-ulasan select,.form-ulasan textarea,.asal-select{width:100%;padding:10px 12px;border:1px solid #d5ddd6;border-radius:8px;font:400 .9rem 'Poppins';background:white}
+.form-ulasan textarea{min-height:78px;resize:vertical}
+.form-ulasan .btn{justify-self:start}
+.ulasan-item{border:1px solid #e5eae6;border-radius:10px;padding:12px;margin-top:9px}
+.ulasan-item p{font-size:.9rem;margin:5px 0;overflow-wrap:anywhere}
+.ulasan-kosong{font-size:.88rem;color:var(--abu);padding:8px 0}
+.estimasi-box{background:#f4f7f3;padding:16px;border-radius:12px;margin-top:18px}
+.estimasi-box h3{color:var(--hijau);font-size:1.25rem;margin-bottom:10px}
+.estimasi-kontrol{display:grid;grid-template-columns:1fr auto;gap:9px}
+.estimasi-hasil{font-size:.9rem;margin-top:12px;color:var(--teks)}
+.estimasi-hasil b{color:var(--hijau)}
+@media(max-width:560px){.estimasi-kontrol{grid-template-columns:1fr}#petaWisata{height:360px}}
+
+/* Unggulan */
+.unggulan{background:#fff}
+.u-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.u-item{position:relative;height:320px;border-radius:var(--r);overflow:hidden;cursor:pointer;background:var(--hijau2)}
+.u-item img{width:100%;height:100%;object-fit:cover;transition:.5s}
+.u-item:hover img{transform:scale(1.1)}
+.u-item div{position:absolute;inset:auto 0 0 0;padding:20px;color:#fff;background:linear-gradient(transparent,rgba(10,35,22,.9))}
+.u-item small{opacity:.85}
+
+/* Tentang */
+.tentang-grid{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center}
+.tentang-grid img{border-radius:var(--r);box-shadow:0 12px 30px rgba(0,0,0,.15);height:380px;width:100%;object-fit:cover;background:var(--hijau2)}
+.tentang-grid h2{font-size:2.1rem;color:var(--hijau);margin-bottom:14px}
+.tentang-grid p{margin-bottom:12px;color:#44524a}
+.angka{display:flex;gap:30px;margin-top:20px}
+.angka b{display:block;font:700 1.8rem 'Playfair Display',serif;color:var(--hijau)}
+.angka span{font-size:.85rem;color:var(--abu)}
+
+/* Alasan */
+.alasan{background:var(--hijau);color:#fff}
+.alasan .judul h2{color:#fff}.alasan .judul p{color:#cfe0d5}
+.a-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px}
+.a-kartu{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);padding:28px;border-radius:var(--r);text-align:center;transition:.3s}
+.a-kartu:hover{background:rgba(255,255,255,.15);transform:translateY(-6px)}
+.a-kartu i{font-style:normal;font-size:2.2rem;display:block;margin-bottom:10px}
+.a-kartu h3{font-size:1.1rem;margin-bottom:6px}
+.a-kartu p{font-size:.88rem;color:#d6e6dc}
+
+/* Footer */
+footer{background:#14301f;color:#cfe0d5;padding:50px 0 24px}
+.f-grid{display:flex;flex-wrap:wrap;gap:30px;justify-content:space-between;margin-bottom:30px}
+.f-grid p{max-width:340px;font-size:.9rem;margin-top:8px}
+.f-grid ul{list-style:none;font-size:.9rem}
+.f-grid li{margin-bottom:6px}.f-grid a:hover{color:#e8d9a8}
+.copy{border-top:1px solid rgba(255,255,255,.15);padding-top:18px;text-align:center;font-size:.82rem}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal.buka{display:flex;animation:fade .25s}
+.modal-isi{background:#fff;border-radius:20px;width:min(760px,100%);max-height:92vh;overflow-y:auto;position:relative;animation:naik .35s}
+.modal-isi img{width:100%;height:340px;object-fit:cover;background:var(--hijau2)}
+.modal-teks{padding:26px}
+.modal-teks h2{color:var(--hijau);font-size:1.8rem}
+.meta{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 14px;font-size:.88rem;color:var(--abu)}
+.meta .badge{position:static}
+.tutup{position:absolute;top:12px;right:14px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1.3rem;cursor:pointer;transition:.25s}
+.tutup:hover{background:#000;transform:rotate(90deg)}
+.modal-teks .btn{margin-top:18px}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* Reveal */
+.reveal{opacity:0;transform:translateY(30px);transition:.8s}
+.reveal.tampil{opacity:1;transform:none}
+
+@media(max-width:820px){
+ .burger{display:block}
+ .menu{position:absolute;top:100%;left:0;right:0;background:var(--hijau);flex-direction:column;gap:0;max-height:0;overflow:hidden;transition:.35s}
+ .menu.buka{max-height:320px}
+ .menu li{padding:14px 5%;border-top:1px solid rgba(255,255,255,.1)}
+ .tentang-grid{grid-template-columns:1fr}
+ section{padding:60px 0}
+ .modal-isi img{height:220px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+ <div class="container nav-in">
+  <a href="#beranda" class="logo">🌿 Jelajah<span>Nusantara</span></a>
+  <button class="burger" id="burger" aria-label="Menu">☰</button>
+  <ul class="menu" id="menu">
+   <li><a href="#beranda">Beranda</a></li>
+   <li><a href="#destinasi">Destinasi Wisata</a></li>
+   <li><a href="#kategori" id="linkKategori">Kategori</a></li>
+    <li><a href="#peta">Peta Wisata</a></li>
+   <li><a href="#tentang">Tentang Kami</a></li>
+  </ul>
+ </div>
+</nav>
+
+<header class="hero" id="beranda">
+ <div class="container">
+  <h1>Jelajahi Keindahan Indonesia</h1>
+  <p>Jelajah Nusantara adalah direktori wisata yang membantu Anda menemukan pantai, gunung, budaya, dan kota terbaik di seluruh Indonesia.</p>
+  <div class="cari-hero">
+   <input type="text" id="cariHero" placeholder="Cari destinasi, contoh: Bali, Bromo...">
+   <button class="btn" id="btnCariHero">Cari</button>
+  </div>
+  <a href="#destinasi" class="btn terang">Jelajahi Sekarang</a>
+ </div>
+</header>
+
+<section id="destinasi">
+ <div class="container">
+  <div class="judul reveal"><h2>Destinasi Wisata</h2><p>Temukan tempat impian Anda berikutnya</p></div>
+  <div class="toolbar" id="kategori">
+   <input type="text" id="cari" class="kotak-cari" placeholder="🔍 Cari nama wisata atau daerah...">
+   <div class="chips" id="chips"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="kosong" id="kosong"><b>🏝️</b>Maaf, destinasi tidak ditemukan. Coba kata kunci atau kategori lain.</div>
+ </div>
+</section>
+
+<section id="peta">
+ <div class="container">
+  <div class="judul reveal"><h2>Peta Wisata Interaktif</h2><p>Pilih penanda untuk melihat detail setiap destinasi</p></div>
+  <div id="petaWisata" aria-label="Peta destinasi wisata Indonesia"></div>
+  <p class="peta-bantuan">Peta menggunakan OpenStreetMap. Pilih salah satu penanda untuk membuka detail wisata.</p>
+ </div>
+</section>
+
+<section class="unggulan">
+ <div class="container">
+  <div class="judul reveal"><h2>Destinasi Unggulan</h2><p>Pilihan favorit para wisatawan</p></div>
+  <div class="u-grid reveal" id="unggulan"></div>
+ </div>
+</section>
+
+<section id="tentang">
+ <div class="container tentang-grid reveal">
+  <img src="https://loremflickr.com/800/600/bali,rice,terrace?lock=21" alt="Tentang Jelajah Nusantara" onerror="this.style.visibility='hidden'">
+  <div>
+   <h2>Tentang Jelajah Nusantara</h2>
+   <p>Jelajah Nusantara adalah platform direktori wisata yang mengumpulkan destinasi terbaik dari Sabang sampai Merauke dalam satu tempat yang rapi dan mudah dicari.</p>
+   <p>Kami ingin membantu wisatawan lokal maupun mancanegara merencanakan perjalanan dengan informasi yang jelas, ringkas, dan menarik.</p>
+   <div class="angka">
+    <div><b id="jmlDest">12</b><span>Destinasi</span></div>
+    <div><b>5</b><span>Kategori</span></div>
+    <div><b>100%</b><span>Gratis</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="alasan">
+ <div class="container">
+  <div class="judul reveal"><h2>Mengapa Jelajah Nusantara?</h2><p>Alasan untuk memulai petualangan bersama kami</p></div>
+  <div class="a-grid reveal">
+   <div class="a-kartu"><i>🔎</i><h3>Pencarian Mudah</h3><p>Cari berdasarkan nama wisata atau daerah dengan hasil langsung.</p></div>
+   <div class="a-kartu"><i>🗂️</i><h3>Kategori Lengkap</h3><p>Pantai, gunung, budaya, alam, dan kota dalam satu tempat.</p></div>
+   <div class="a-kartu"><i>📍</i><h3>Terhubung Maps</h3><p>Langsung lihat lokasi destinasi lewat Google Maps.</p></div>
+   <div class="a-kartu"><i>📱</i><h3>Nyaman di HP</h3><p>Tampilan responsif, enak dibuka di ponsel maupun laptop.</p></div>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <div class="container">
+  <div class="f-grid">
+   <div><a href="#beranda" class="logo">🌿 Jelajah<span>Nusantara</span></a><p>Direktori wisata Indonesia untuk menemukan keindahan alam, budaya, dan kota di seluruh negeri.</p></div>
+   <ul><li><b>Menu</b></li><li><a href="#beranda">Beranda</a></li><li><a href="#destinasi">Destinasi Wisata</a></li><li><a href="#tentang">Tentang Kami</a></li></ul>
+  </div>
+  <div class="copy">© <span id="tahun"></span> Jelajah Nusantara. Hak cipta dilindungi.</div>
+ </div>
+</footer>
+
+<div class="modal" id="modal">
+ <div class="modal-isi">
+  <button class="tutup" id="tutup" aria-label="Tutup">✕</button>
+  <img id="mFoto" src="" alt="">
+  <div class="modal-teks">
+   <h2 id="mNama"></h2>
+   <div class="meta"><span>📍 <span id="mLok"></span></span><span class="badge" id="mKat"></span></div>
+   <p id="mDesk"></p>
+   <a class="btn" id="mMaps" target="_blank" rel="noopener">Lihat Lokasi di Google Maps</a>
+  </div>
+ </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+// ====== DATA DESTINASI (ubah/tambah di sini) ======
+const destinasi = [
+ {nama:"Candi Borobudur",lokasi:"Magelang, Jawa Tengah",kat:"Budaya",kw:"borobudur,temple",unggulan:true,
+  singkat:"Candi Buddha terbesar di dunia dari abad ke-9.",
+  lengkap:"Borobudur adalah candi Buddha megah peninggalan Dinasti Syailendra dan situs Warisan Dunia UNESCO. Ribuan relief dan ratusan stupa menjadikannya ikon budaya Indonesia. Waktu terbaik berkunjung adalah saat matahari terbit."},
+ {nama:"Gunung Bromo",lokasi:"Probolinggo, Jawa Timur",kat:"Gunung",kw:"bromo,volcano",unggulan:true,
+  singkat:"Gunung berapi aktif dengan lautan pasir dan sunrise memukau.",
+  lengkap:"Bromo berada di kawasan Taman Nasional Bromo Tengger Semeru. Pengunjung dapat menikmati matahari terbit dari Penanjakan, menyusuri lautan pasir, lalu mendaki tangga menuju bibir kawah."},
+ {nama:"Kawah Ijen",lokasi:"Banyuwangi, Jawa Timur",kat:"Gunung",kw:"ijen,crater,lake",unggulan:false,
+  singkat:"Kawah dengan danau asam toska dan fenomena api biru.",
+  lengkap:"Kawah Ijen terkenal dengan danau kawah berwarna toska dan fenomena api biru yang muncul dini hari. Pendakian dimulai tengah malam, dan para penambang belerang tradisional dapat Anda lihat bekerja."},
+ {nama:"Raja Ampat",lokasi:"Papua Barat Daya",kat:"Pantai",kw:"raja,ampat,islands",unggulan:true,
+  singkat:"Surga bawah laut dengan gugusan pulau karst yang indah.",
+  lengkap:"Raja Ampat adalah salah satu pusat keanekaragaman hayati laut terkaya di dunia. Gugusan pulau karst, laguna biru, dan terumbu karang menjadikannya tujuan utama penyelam dan pencinta alam."},
+ {nama:"Danau Toba",lokasi:"Sumatera Utara",kat:"Alam",kw:"lake,toba",unggulan:false,
+  singkat:"Danau vulkanik terbesar di dunia dengan Pulau Samosir.",
+  lengkap:"Danau Toba terbentuk dari letusan supervolcano ribuan tahun lalu. Di tengahnya terdapat Pulau Samosir, tempat Anda bisa mengenal budaya Batak, rumah adat, dan pemandangan perbukitan yang sejuk."},
+ {nama:"Pantai Kuta",lokasi:"Badung, Bali",kat:"Pantai",kw:"kuta,beach,bali",unggulan:false,
+  singkat:"Pantai ikonik Bali untuk berselancar dan menikmati senja.",
+  lengkap:"Pantai Kuta adalah pantai berpasir luas yang populer untuk berselancar pemula, bersantai, dan menikmati matahari terbenam. Di sekitarnya tersedia banyak kafe, restoran, dan pusat oleh-oleh."},
+ {nama:"Nusa Penida",lokasi:"Klungkung, Bali",kat:"Pantai",kw:"nusa,penida,cliff",unggulan:true,
+  singkat:"Pulau dengan tebing dramatis dan pantai berair biru jernih.",
+  lengkap:"Nusa Penida memiliki Kelingking Beach yang berbentuk seperti T-Rex, Angel's Billabong, dan Broken Beach. Pulau ini juga terkenal sebagai tempat menyelam bersama pari manta."},
+ {nama:"Pantai Parangtritis",lokasi:"Bantul, DI Yogyakarta",kat:"Pantai",kw:"parangtritis,beach,yogyakarta",unggulan:false,
+  singkat:"Pantai selatan Yogyakarta dengan gumuk pasir dan sunset.",
+  lengkap:"Parangtritis terkenal dengan ombaknya yang besar, gumuk pasir, dan nuansa mistis Laut Selatan. Pengunjung bisa naik delman, bermain layang-layang, atau menikmati senja yang indah."},
+ {nama:"Taman Nasional Komodo",lokasi:"Manggarai Barat, Nusa Tenggara Timur",kat:"Alam",kw:"komodo,dragon,island",unggulan:true,
+  singkat:"Habitat asli komodo dan pantai pink yang unik.",
+  lengkap:"Taman Nasional Komodo adalah Warisan Dunia UNESCO dan rumah bagi komodo, kadal terbesar di dunia. Selain trekking di Pulau Rinca dan Komodo, Anda dapat berenang di Pantai Pink dan menyelam."},
+ {nama:"Malioboro",lokasi:"Yogyakarta, DI Yogyakarta",kat:"Kota",kw:"malioboro,yogyakarta,street",unggulan:false,
+  singkat:"Jalan legendaris Yogyakarta untuk belanja dan kuliner.",
+  lengkap:"Malioboro adalah jantung wisata Kota Yogyakarta. Sepanjang jalan terdapat pedagang batik, kerajinan, dan kuliner khas seperti gudeg dan bakpia, serta dekat dengan Keraton dan Pasar Beringharjo."},
+ {nama:"Dieng Plateau",lokasi:"Wonosobo & Banjarnegara, Jawa Tengah",kat:"Gunung",kw:"dieng,plateau,mountain",unggulan:false,
+  singkat:"Dataran tinggi sejuk dengan kawah, telaga, dan candi kuno.",
+  lengkap:"Dieng Plateau menyuguhkan Telaga Warna, Kawah Sikidang, kompleks Candi Arjuna, dan Bukit Sikunir yang terkenal dengan golden sunrise. Udaranya sangat sejuk sehingga cocok untuk berlibur."},
+ {nama:"Taman Mini Indonesia Indah",lokasi:"Jakarta Timur, DKI Jakarta",kat:"Kota",kw:"jakarta,park,indonesia",unggulan:false,
+  singkat:"Miniatur budaya Indonesia dalam satu taman rekreasi.",
+  lengkap:"TMII menampilkan anjungan rumah adat dari seluruh provinsi, museum, taman bunga, dan wahana keluarga. Tempat ini cocok untuk mengenal keberagaman budaya Indonesia dalam satu kunjungan."}
+];
+const kategori = ["Semua","Pantai","Gunung","Budaya","Alam","Kota"];
+// Koordinat perkiraan titik destinasi (latitude, longitude).
+const koordinatDestinasi = [
+ [-7.6079,110.2038],[-7.9425,112.9530],[-8.0580,114.2420],[-0.2346,130.5169],
+ [2.6845,98.8756],[-8.7185,115.1686],[-8.7275,115.5444],[-8.0238,110.3290],
+ [-8.5895,119.4890],[-7.7926,110.3659],[-7.2030,109.9090],[-6.3024,106.8950]
+];
+
+// ====== HELPER ======
+const $ = id => document.getElementById(id);
+const fallback = n => "data:image/svg+xml;utf8," + encodeURIComponent(
+ `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='600'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1f4d36'/><stop offset='1' stop-color='#4f8a67'/></linearGradient></defs><rect width='800' height='600' fill='url(#g)'/><text x='400' y='310' font-size='42' fill='#f6f1e6' text-anchor='middle' font-family='sans-serif'>${n}</text></svg>`);
+// Judul halaman Wikipedia untuk mengambil foto asli tiap destinasi
+const wikiJudul = {
+ "Candi Borobudur":"Borobudur","Gunung Bromo":"Mount Bromo","Kawah Ijen":"Ijen",
+ "Raja Ampat":"Raja Ampat Islands","Danau Toba":"Lake Toba","Pantai Kuta":"Kuta, Bali",
+ "Nusa Penida":"Nusa Penida","Pantai Parangtritis":"Parangtritis","Taman Nasional Komodo":"Komodo National Park",
+ "Malioboro":"Malioboro","Dieng Plateau":"Dieng Plateau","Taman Mini Indonesia Indah":"Taman Mini Indonesia Indah"
+};
+// Pakai foto asli jika sudah dimuat; jika belum, pakai foto sementara
+const gambar = (d, w, h, i) => d.foto || `https://loremflickr.com/${w}/${h}/${d.kw}?lock=${i+1}`;
+const maps = d => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.nama + ", " + d.lokasi);
+
+let kategoriAktif = "Semua";
+
+// ====== RENDER FILTER ======
+function renderChips(){
+ $("chips").innerHTML = kategori.map(k =>
+  `<button class="chip ${k===kategoriAktif?'aktif':''}" data-k="${k}">${k}</button>`).join("");
+}
+$("chips").addEventListener("click", e => {
+ const b = e.target.closest(".chip"); if(!b) return;
+ kategoriAktif = b.dataset.k; renderChips(); renderKatalog();
+});
+
+// ====== RENDER KATALOG ======
+function renderKatalog(){
+ const q = $("cari").value.trim().toLowerCase();
+ const hasil = destinasi.map((d,i)=>({d,i})).filter(({d}) =>
+  (kategoriAktif==="Semua" || d.kat===kategoriAktif) &&
+  (d.nama.toLowerCase().includes(q) || d.lokasi.toLowerCase().includes(q)));
+ $("grid").innerHTML = hasil.map(({d,i},n) => `
+  <article class="kartu" style="animation-delay:${n*60}ms">
+   <div class="foto"><img data-foto="${i}" src="${gambar(d,600,400,i)}" alt="${d.nama}" loading="lazy" onerror="this.onerror=null;this.src=fallback('${d.nama}')"><span class="badge">${d.kat}</span></div>
+   <div class="isi"><h3>${d.nama}</h3><div class="lok">📍 ${d.lokasi}</div><div class="rating-kartu" data-rating-card="${i}">☆☆☆☆☆ <small>Belum ada rating</small></div><p>${d.singkat}</p>
+   <button class="btn" data-i="${i}">Lihat Detail</button></div>
+  </article>`).join("");
+ $("kosong").style.display = hasil.length ? "none" : "block";
+}
+$("grid").addEventListener("click", e => {
+ const b = e.target.closest("[data-i]"); if(b) bukaModal(+b.dataset.i);
+});
+$("cari").addEventListener("input", renderKatalog);
+
+// ====== UNGGULAN ======
+$("unggulan").innerHTML = destinasi.map((d,i)=> d.unggulan ? `
+ <div class="u-item" data-i="${i}">
+  <img data-foto="${i}" src="${gambar(d,600,500,i)}" alt="${d.nama}" loading="lazy" onerror="this.onerror=null;this.src=fallback('${d.nama}')">
+  <div><h3>${d.nama}</h3><small>📍 ${d.lokasi}</small></div>
+ </div>` : "").join("");
+$("unggulan").addEventListener("click", e => {
+ const b = e.target.closest("[data-i]"); if(b) bukaModal(+b.dataset.i);
+});
+
+// ====== MODAL ======
+function bukaModal(i){
+ const d = destinasi[i], f = $("mFoto");
+ f.onerror = () => { f.onerror=null; f.src = fallback(d.nama); };
+ f.src = gambar(d,1000,600,i); f.alt = d.nama;
+ $("mNama").textContent = d.nama;
+ $("mLok").textContent = d.lokasi;
+ $("mKat").textContent = d.kat;
+ $("mDesk").textContent = d.lengkap;
+ $("mMaps").href = maps(d);
+ $("modal").classList.add("buka");
+ document.body.style.overflow = "hidden";
+}
+function tutupModal(){
+ $("modal").classList.remove("buka");
+ document.body.style.overflow = "";
+}
+$("tutup").addEventListener("click", tutupModal);
+$("modal").addEventListener("click", e => { if(e.target.id==="modal") tutupModal(); });
+document.addEventListener("keydown", e => { if(e.key==="Escape") tutupModal(); });
+
+
+// ====== RATING DAN ULASAN (disimpan di browser pengunjung) ======
+const KEY_ULASAN = "jelajahNusantaraUlasan_v1";
+function semuaUlasan(){
+ try{return JSON.parse(localStorage.getItem(KEY_ULASAN)||"{}");}catch(e){return {};}
+}
+function bintangHTML(n){return "★".repeat(n)+"☆".repeat(5-n);}
+function nilaiUlasan(i){
+ const data=semuaUlasan()[i];
+ return Array.isArray(data)?data:[];
+}
+function perbaruiRatingKartu(){
+ document.querySelectorAll("[data-rating-card]").forEach(el=>{
+  const i=Number(el.dataset.ratingCard), data=nilaiUlasan(i);
+  if(!data.length){el.innerHTML='☆☆☆☆☆ <small>Belum ada rating</small>';return;}
+  const avg=data.reduce((a,x)=>a+Number(x.rating),0)/data.length;
+  el.textContent=bintangHTML(Math.round(avg))+" ";
+  const small=document.createElement("small");
+  small.textContent=avg.toFixed(1)+"/5 ("+data.length+" ulasan)";
+  el.appendChild(small);
+ });
+}
+function tampilkanUlasan(i){
+ const data=nilaiUlasan(i), avg=data.length?data.reduce((a,x)=>a+Number(x.rating),0)/data.length:0;
+ $("ratingAngka").textContent=data.length?avg.toFixed(1)+"/5":"Belum ada";
+ $("ratingBintang").textContent=data.length?bintangHTML(Math.round(avg)):"☆☆☆☆☆";
+ $("jumlahUlasan").textContent=data.length+" ulasan";
+ const area=$("daftarUlasan"); area.replaceChildren();
+ if(!data.length){const p=document.createElement("p");p.className="ulasan-kosong";p.textContent="Belum ada ulasan untuk destinasi ini.";area.appendChild(p);}
+ data.slice().reverse().forEach(x=>{
+  const item=document.createElement("article");item.className="ulasan-item";
+  const head=document.createElement("strong");head.textContent=x.nama+" ";
+  const stars=document.createElement("span");stars.className="bintang";stars.textContent=bintangHTML(Number(x.rating));
+  const body=document.createElement("p");body.textContent=x.teks;
+  const date=document.createElement("small");date.textContent=x.tanggal||"";
+  item.append(head,stars,body,date);area.appendChild(item);
+ });
+}
+$("formUlasan").addEventListener("submit",e=>{
+ e.preventDefault();
+ const nama=$("namaPengulas").value.trim(),teks=$("teksUlasan").value.trim(),rating=Number($("nilaiRating").value);
+ if(!nama||!teks)return;
+ const all=semuaUlasan();if(!Array.isArray(all[destinasiAktif]))all[destinasiAktif]=[];
+ all[destinasiAktif].push({nama,teks,rating,tanggal:new Date().toLocaleDateString("id-ID")});
+ try{localStorage.setItem(KEY_ULASAN,JSON.stringify(all));$("teksUlasan").value="";tampilkanUlasan(destinasiAktif);perbaruiRatingKartu();}
+ catch(err){alert("Ulasan tidak dapat disimpan di browser ini.");}
+});
+
+// ====== PETA WISATA INTERAKTIF ======
+let petaWisata;
+function buatPeta(){
+ if(!window.L||petaWisata)return;
+ petaWisata=L.map("petaWisata").setView([-2.5,118],4.5);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+  maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+ }).addTo(petaWisata);
+ destinasi.forEach((d,i)=>{
+  const marker=L.marker(koordinatDestinasi[i]).addTo(petaWisata);
+  const box=document.createElement("div"),name=document.createElement("b"),loc=document.createElement("div"),btn=document.createElement("button");
+  name.textContent=d.nama;loc.textContent=d.lokasi;btn.textContent="Lihat detail";btn.type="button";
+  btn.style.cssText="margin-top:7px;padding:6px 10px;background:#1f4d36;color:white;border:0;border-radius:6px;cursor:pointer";
+  btn.addEventListener("click",()=>bukaModal(i));box.append(name,loc,btn);marker.bindPopup(box);
+ });
+}
+
+// ====== ESTIMASI RUTE: GPS ATAU KOTA ASAL ======
+const kotaKoordinat = (v)=>v.split(",").map(Number);
+async function hitungRute(asal,label){
+ const tujuan=koordinatDestinasi[destinasiAktif];
+ $("hasilEstimasi").textContent="Sedang menghitung rute perjalanan...";
+ try{
+  // OSRM memberi estimasi rute berkendara; tidak mencakup jadwal/penyeberangan feri.
+  const url=`https://router.project-osrm.org/route/v1/driving/${asal[1]},${asal[0]};${tujuan[1]},${tujuan[0]}?overview=false`;
+  const response=await fetch(url);
+  if(!response.ok)throw new Error("Rute tidak tersedia");
+  const result=await response.json();
+  if(result.code!=="Ok"||!result.routes?.length)throw new Error("Rute tidak ditemukan");
+  const route=result.routes[0],km=route.distance/1000,mins=Math.round(route.duration/60);
+  const waktu=mins>=60?`${Math.floor(mins/60)} jam ${mins%60} menit`:`${mins} menit`;
+  $("hasilEstimasi").textContent="";
+  const line=document.createElement("div");
+  const b=document.createElement("b");b.textContent=`${km.toFixed(1)} km`;
+  const t=document.createElement("b");t.textContent=waktu;
+  line.append("Dari "+label+": jarak rute ",b," • estimasi berkendara ",t,".");
+  $("hasilEstimasi").appendChild(line);
+  const note=document.createElement("small");note.textContent=" Perkiraan rute berkendara dari layanan OSRM; kondisi lalu lintas, moda feri, dan akses lokal dapat mengubah hasil.";
+  $("hasilEstimasi").appendChild(note);
+ }catch(err){
+  $("hasilEstimasi").textContent="Rute berkendara otomatis tidak tersedia untuk pasangan lokasi ini (misalnya perlu penyeberangan laut). Coba lihat petunjuk perjalanan di Google Maps.";
+ }
+}
+$("hitungKota").addEventListener("click",()=>{
+ const v=$("kotaAsal").value;
+ if(!v){$("hasilEstimasi").textContent="Silakan pilih kota asal terlebih dahulu.";return;}
+ hitungRute(kotaKoordinat(v),$("kotaAsal").selectedOptions[0].textContent);
+});
+$("hitungGPS").addEventListener("click",()=>{
+ if(!navigator.geolocation){$("hasilEstimasi").textContent="Browser ini tidak mendukung GPS.";return;}
+ $("hasilEstimasi").textContent="Meminta izin lokasi GPS...";
+ navigator.geolocation.getCurrentPosition(
+  pos=>hitungRute([pos.coords.latitude,pos.coords.longitude],"Lokasi GPS Anda"),
+  err=>{$("hasilEstimasi").textContent="Lokasi tidak dapat diakses. Izinkan akses lokasi atau pilih kota asal.";},
+  {enableHighAccuracy:true,timeout:12000,maximumAge:60000}
+ );
+});
+
+// ====== HERO SEARCH ======
+function cariDariHero(){
+ $("cari").value = $("cariHero").value;
+ kategoriAktif = "Semua"; renderChips(); renderKatalog();
+ $("destinasi").scrollIntoView({behavior:"smooth"});
+}
+$("btnCariHero").addEventListener("click", cariDariHero);
+$("cariHero").addEventListener("keydown", e => { if(e.key==="Enter") cariDariHero(); });
+
+// ====== NAVBAR ======
+$("burger").addEventListener("click", () => $("menu").classList.toggle("buka"));
+$("menu").addEventListener("click", e => { if(e.target.tagName==="A") $("menu").classList.remove("buka"); });
+window.addEventListener("scroll", () => $("navbar").classList.toggle("scrolled", window.scrollY > 60));
+
+// ====== ANIMASI SAAT SCROLL ======
+const obs = new IntersectionObserver(es => es.forEach(x => { if(x.isIntersecting){ x.target.classList.add("tampil"); obs.unobserve(x.target);} }), {threshold:.12});
+document.querySelectorAll(".reveal").forEach(el => obs.observe(el));
+
+// ====== INISIALISASI ======
+$("jmlDest").textContent = destinasi.length;
+$("tahun").textContent = new Date().getFullYear();
+renderChips();
+renderKatalog();
+buatPeta();
+perbaruiRatingKartu();
+
+// ====== MUAT FOTO ASLI DESTINASI (dari Wikipedia) ======
+async function muatFoto(){
+ await Promise.all(destinasi.map(async (d,i) => {
+  try{
+   const r = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(wikiJudul[d.nama]));
+   if(!r.ok) return;
+   const j = await r.json();
+   let url = null;
+   if(j.originalimage && j.originalimage.width <= 2400) url = j.originalimage.source;
+   else if(j.thumbnail) url = j.thumbnail.source.replace(/\/\d+px-/, "/1200px-");
+   if(!url) return;
+   d.foto = url;
+   document.querySelectorAll('img[data-foto="'+i+'"]').forEach(im => { im.src = url; });
+  }catch(e){ /* jika gagal, foto sementara tetap dipakai */ }
+ }));
+ // Foto latar hero (Bromo) dan foto bagian Tentang (Raja Ampat)
+ const bromo = destinasi.find(d => d.nama === "Gunung Bromo");
+ if(bromo && bromo.foto){
+  $("beranda").style.backgroundImage = "linear-gradient(rgba(15,45,30,.65),rgba(15,45,30,.75)),url('" + bromo.foto + "')";
+ }
+ const ra = destinasi.find(d => d.nama === "Raja Ampat");
+ const fotoTentang = document.querySelector(".tentang-grid img");
+ if(ra && ra.foto && fotoTentang){ fotoTentang.style.visibility = "visible"; fotoTentang.src = ra.foto; }
+}
+muatFoto();
+</script>
+</body>
+</html>
